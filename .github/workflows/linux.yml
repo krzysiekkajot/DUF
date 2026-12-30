@@ -1,0 +1,73 @@
+name: Linux
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.cc }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make
+      - run: make -j3 test
+      - run: make fuzz FUZZ_SECONDS=20
+
+  # Follows the install steps in README.md on a machine with a real systemd.
+  service:
+    name: systemd service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and start
+        run: |
+          make && sudo make install
+          sudo install -d -m 0755 /etc/duf
+          sudo install -m 0600 dist/duf.conf.example /etc/duf/duf.conf
+          sudo sed -i "s|^server_key = .*|server_key = $(openssl rand -base64 32)|
+                       s|^dummy_key = .*|dummy_key = $(openssl rand -base64 32)|" /etc/duf/duf.conf
+          sudo install -m 0644 dist/duf.service /etc/systemd/system/duf.service
+          systemd-analyze verify /etc/systemd/system/duf.service
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now duf
+          sleep 2
+          systemctl is-active duf
+          sudo ss -Hlnup 'sport = :51820' | grep '"duf"'
+      - name: Runs without root
+        run: |
+          pid=$(systemctl show -p MainPID --value duf)
+          uid=$(awk '/^Uid:/ {print $2}' "/proc/$pid/status")
+          echo "uid $uid"
+          test "$uid" -ne 0
+      - name: Restarts after a crash
+        run: |
+          old=$(systemctl show -p MainPID --value duf)
+          sudo systemctl kill -s SEGV duf
+          sleep 4
+          systemctl is-active duf
+          new=$(systemctl show -p MainPID --value duf)
+          echo "pid $old -> $new"
+          test "$new" -ne 0
+          test "$old" != "$new"
+      - name: Stops cleanly
+        run: |
+          sudo systemctl stop duf
+          test "$(systemctl show -p Result --value duf)" = success
+      - name: Service log
+        if: always()
+        run: sudo journalctl -u duf --no-pager
