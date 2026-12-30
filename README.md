@@ -13,8 +13,8 @@ Design and packet handling: [DUF-spec.md](DUF-spec.md).
 
 ## Status
 
-Experimental. The automated tests pass on macOS, but DUF has not yet been tested
-on Linux or with a real WireGuard server. It contains its own implementations of
+Experimental. The automated tests pass on macOS and Linux, but DUF has not yet
+been tested with a real WireGuard server. It contains its own implementations of
 BLAKE2s and XChaCha20-Poly1305, which have not been independently audited.
 
 ## Build and test
