@@ -1,0 +1,20 @@
+[Unit]
+Description=DUF WireGuard UDP forwarder
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+LoadCredential=duf.conf:/etc/duf/duf.conf
+ExecStart=/usr/local/bin/duf --config ${CREDENTIALS_DIRECTORY}/duf.conf
+Restart=always
+RestartSec=1
+DynamicUser=yes
+RuntimeDirectory=duf
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[duf]
+listen = 0.0.0.0:51820
+state_file = /run/duf/state.bin
+session_ttl = 300
+log_level = info
+
+# One section per WireGuard server. The name is only used in the log.
+[server home]
+# Public key of the WireGuard instance on OPNsense
+server_key = REPLACE_ME
+# Public key of its dummy peer: wg genkey | wg pubkey
+dummy_key = REPLACE_ME
+
+# [server office]
+# server_key = REPLACE_ME
+# dummy_key = REPLACE_ME
