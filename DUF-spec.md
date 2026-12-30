@@ -1,6 +1,6 @@
 # DUF (dummyUDPforwarder) specification
 
-Status: draft 4 (multiple servers), 2026-12-30. Implemented in this repository; tested on macOS with simulated packets, not yet on Linux or with real WireGuard.
+Status: draft 4 (multiple servers), 2026-12-30. Implemented in this repository; tested on macOS and Linux with simulated packets, not yet with real WireGuard.
 
 ## 1. Purpose
 
